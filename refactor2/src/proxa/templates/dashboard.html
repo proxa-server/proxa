@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Proxa Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900">
+<header class="border-b bg-white">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="h-8 w-8 rounded-xl bg-slate-900 text-white grid place-items-center font-bold">P</div>
+      <div>
+        <h1 class="text-lg font-semibold">Proxa Admin</h1>
+        <p class="text-xs text-slate-500">Autoscaler + Gateway inspector</p>
+      </div>
+    </div>
+    <nav class="text-sm text-slate-600 flex items-center gap-4">
+      <a class="hover:text-slate-900 underline" href="/health">/health</a>
+      <a class="hover:text-slate-900 underline" href="/metrics">/metrics</a>
+      <a class="hover:text-slate-900 underline" href="/cluster">/cluster</a>
+    </nav>
+  </div>
+</header>
+<main class="max-w-7xl mx-auto px-6 py-6 grid gap-6">
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="bg-white rounded-2xl shadow p-5">
+      <h2 class="text-xl font-semibold mb-3">Gateway</h2>
+      <div class="space-y-2 text-sm">
+        <p>App URL: <a id="gatewayUrl" class="text-blue-600 underline" target="_blank" href="#">—</a></p>
+        <p>Envoy Admin: <a id="envoyAdminUrl" class="text-blue-600 underline" target="_blank" href="#">—</a></p>
+        <p>Cluster JSON: <a class="text-blue-600 underline" href="/cluster" target="_blank">/cluster</a></p>
+      </div>
+      <div class="mt-4 text-xs text-slate-500">
+        <p>Estado Envoy: <span id="envoyState" class="font-medium">desconocido</span></p>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl shadow p-5">
+      <h2 class="text-xl font-semibold mb-3">Control</h2>
+      <form action="/scale" method="post" class="flex items-center gap-3">
+        <label class="text-sm">Target workers</label>
+        <input type="number" name="target" min="0" class="border rounded px-3 py-2 w-28" />
+        <button class="bg-blue-600 hover:bg-blue-700 transition text-white px-4 py-2 rounded-lg text-sm">Scale</button>
+      </form>
+      <p class="text-xs text-slate-500 mt-3">Usa "Drain" por worker para apagarlo con gracia.</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow p-5">
+      <h2 class="text-xl font-semibold mb-3">Autoscaling</h2>
+      <form action="/autoscale/set" method="post" class="grid grid-cols-2 gap-3 text-sm">
+        <label class="flex items-center gap-2 col-span-2">
+          <input type="checkbox" name="enabled" value="1" id="asEnabled"><span>Enabled</span>
+        </label>
+        <label>Target <input type="number" step="0.01" min="0" max="1" name="target_util" class="border rounded px-2 py-1 w-full" /></label>
+        <label>Window (s) <input type="number" step="1" min="1" name="window_s" class="border rounded px-2 py-1 w-full" /></label>
+        <label>Up margin <input type="number" step="0.01" min="0" max="1" name="up_margin" class="border rounded px-2 py-1 w-full" /></label>
+        <label>Down margin <input type="number" step="0.01" min="0" max="1" name="down_margin" class="border rounded px-2 py-1 w-full" /></label>
+        <label>Cooldown (s) <input type="number" step="1" min="0" name="cooldown_s" class="border rounded px-2 py-1 w-full" /></label>
+        <div class="col-span-2"><button class="bg-blue-600 text-white px-3 py-1 rounded">Guardar</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="bg-white rounded-2xl shadow p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-xl font-semibold">Workers</h2>
+      <button id="refreshBtn" class="text-sm px-3 py-1 rounded-lg border hover:bg-slate-50">Refrescar</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead>
+          <tr class="text-left border-b">
+            <th class="py-2 pr-3">PID</th>
+            <th class="py-2 pr-3">Puerto</th>
+            <th class="py-2 pr-3">URL</th>
+            <th class="py-2 pr-3">CPU %</th>
+            <th class="py-2 pr-3">RSS (MB)</th>
+            <th class="py-2 pr-3">Inicio</th>
+            <th class="py-2 pr-3">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="workersTbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bg-white rounded-2xl shadow p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-xl font-semibold">Envoy</h2>
+      <div class="text-xs text-slate-500">Inspección en vivo</div>
+    </div>
+    <div class="flex gap-3 text-sm mb-3">
+      <button class="tab-btn underline" data-kind="server_info">Server info</button>
+      <button class="tab-btn underline" data-kind="listeners">Listeners</button>
+      <button class="tab-btn underline" data-kind="clusters">Clusters</button>
+      <button class="tab-btn underline" data-kind="stats">Stats</button>
+      <button class="tab-btn underline" data-kind="config_dump">Config dump</button>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-6">
+      <pre id="envoyJson" class="text-xs bg-slate-50 p-3 rounded overflow-x-auto max-h-96"></pre>
+      <div class="space-y-4">
+        <div>
+          <h3 class="font-semibold mb-2 text-sm">Tráfico (rq_total / rq_5xx)</h3>
+          <canvas id="rpsChart" height="140"></canvas>
+        </div>
+        <div class="text-xs text-slate-500">
+          <p>Las claves pueden variar según tu config. Ajusta los filtros en el JS.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const GATEWAY_URL = window.GATEWAY_URL || "http://127.0.0.1:8080";
+const ENVOY_ADMIN_URL = window.ENVOY_ADMIN_URL || "http://127.0.0.1:9901";
+
+document.getElementById("gatewayUrl").href = GATEWAY_URL;
+document.getElementById("gatewayUrl").textContent = GATEWAY_URL;
+document.getElementById("envoyAdminUrl").href = ENVOY_ADMIN_URL;
+document.getElementById("envoyAdminUrl").textContent = ENVOY_ADMIN_URL;
+
+async function loadWorkers() {
+  try {
+    const r = await fetch("/cluster"); const data = await r.json();
+    const eps = data.endpoints || []; const tbody = document.getElementById("workersTbody"); tbody.innerHTML = "";
+    eps.forEach((url) => {
+      const u = new URL(url); const port = u.port;
+      const tr = document.createElement("tr"); tr.className = "border-b";
+      tr.innerHTML = `
+        <td class="py-2 pr-3">—</td>
+        <td class="py-2 pr-3">${port}</td>
+        <td class="py-2 pr-3"><a class="text-blue-600 underline" href="${url}" target="_blank">${url}</a></td>
+        <td class="py-2 pr-3">—</td><td class="py-2 pr-3">—</td><td class="py-2 pr-3">—</td>
+        <td class="py-2 pr-3"><form action="/drain" method="post"><input type="hidden" name="pid" value=""><button class="bg-amber-600 hover:bg-amber-700 text-white px-2 py-1 rounded text-xs">Drain</button></form></td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById("envoyState").textContent = "activo";
+  } catch (e) { document.getElementById("envoyState").textContent = "desconocido"; }
+}
+document.getElementById("refreshBtn").addEventListener("click", loadWorkers);
+
+async function loadEnvoy(kind) {
+  try { const r = await fetch(`/envoy/${kind}`); const data = await r.json();
+    document.getElementById("envoyJson").textContent = JSON.stringify(data, null, 2);
+    if (kind === "server_info") {
+      const state = data.state || (data.raw ? "raw" : "desconocido");
+      document.getElementById("envoyState").textContent = state;
+    }
+  } catch { document.getElementById("envoyJson").textContent = "Error cargando " + kind; }
+}
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => loadEnvoy(btn.dataset.kind)));
+
+// chart
+const rpsData=[], err5xx=[], labels=[];
+const chart = new Chart(document.getElementById("rpsChart").getContext("2d"), {
+  type:"line", data:{ labels, datasets:[{label:"downstream_rq_total", data:rpsData},{label:"downstream_rq_5xx", data:err5xx}]},
+  options:{ animation:false, responsive:true, scales:{ y:{ beginAtZero:true } } }
+});
+async function tickStats(){
+  try{ const r=await fetch("/envoy/stats"); const s=await r.json(); const counters=s.counters||[];
+    const get=(p)=>{ const f=counters.find(c=>(c.name||"").includes(p)); return f?Number(f.value||0):0;};
+    const rq=get("downstream_rq_total"), e5=get("downstream_rq_5xx");
+    const ts=new Date().toLocaleTimeString().split(" ")[0]; labels.push(ts); if(labels.length>30)labels.shift();
+    rpsData.push(rq); if(rpsData.length>30)rpsData.shift();
+    err5xx.push(e5); if(err5xx.length>30)err5xx.shift(); chart.update();
+  }catch{}
+}
+loadWorkers(); loadEnvoy("server_info"); setInterval(loadWorkers, 5000); setInterval(tickStats, 2000);
+</script>
+</body>
+</html>

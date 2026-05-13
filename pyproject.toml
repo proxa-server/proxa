@@ -1,46 +1,56 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "proxa"
-version = "0.1.0"
-authors = [
-  # Asegúrate de poner tu nombre y email aquí
-  { name="Jearel Alcantara", email="jeasoft@gmail.com" },
-]
-description = "Un autoscaler inteligente para servidores WSGI/ASGI."
+version = "0.2.0"
+description = "Proxa - Autoscaler y orquestador para ASGI/WSGI con Envoy y admin web."
 readme = "README.md"
 requires-python = ">=3.10"
+authors = [{name="Jearel Alcantara", email="jeasoft@gmail.com"}]
+keywords = ["autoscaler","asgi","wsgi","envoy","uvicorn","hypercorn","granian"]
 classifiers = [
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "License :: OSI Approved :: MIT License", # O la licencia que prefieras
-    "Operating System :: OS Independent",
-    "Topic :: System :: Monitoring",
-    "Topic :: Software Development :: Libraries :: Application Frameworks",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
 ]
+
 dependencies = [
-    "click>=8.0",
-    "psutil>=7.0.0",
-    "anyio>=4.0",
-    "msgspec>=0.19", # Añadido para validación/serialización rápida
-    "tomli>=2.0.0;python_version<'3.11'", # Solo se instalará en Python < 3.11
+  "anyio>=4.2",
+  "pydantic>=2.6",
+  "psutil>=7.0.0",
+  "click>=8.1",
+  "pyyaml>=6.0",
+  "starlette>=0.37",
+  "jinja2>=3.1",
+  "aiohttp>=3.9",
+  "prometheus-client>=0.17",
 ]
-# Añadiremos dependencias de servidores (uvicorn, etc.) más adelante
 
+[project.optional-dependencies]
+dev = ["pytest","pytest-asyncio","mypy","ruff","types-PyYAML"]
+uvicorn = ["uvicorn>=0.29"]
+hypercorn = ["hypercorn>=0.16"]
+granian = ["granian>=1.5"]
+otel = [
+  "opentelemetry-api>=1.25",
+  "opentelemetry-sdk>=1.25",
+  "opentelemetry-instrumentation-asgi>=0.58b0",
+]
 
-[project.urls]
-# Reemplaza con las URLs de tu repositorio
-"Homepage" = "https://github.com/jesuslarag/proxa"
-"Bug Tracker" = "https://github.com/jesuslarag/proxa/issues"
-
-# Define el comando 'proxa' que ejecutará la función 'main' en cli.py
 [project.scripts]
 proxa = "proxa.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["src"] # Busca paquetes dentro de src
+where = ["src"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100

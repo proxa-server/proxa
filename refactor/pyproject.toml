@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proxa"
+version = "0.2.0"
+description = "Proxa - Autoscaler y orquestador para ASGI/WSGI con Envoy y admin web."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name="Jearel Alcantara", email="jeasoft@gmail.com"}]
+keywords = ["autoscaler","asgi","wsgi","envoy","uvicorn","hypercorn","granian"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+
+dependencies = [
+  "anyio>=4.2",
+  "pydantic>=2.6",
+  "psutil>=5.9",
+  "click>=8.1",
+  "pyyaml>=6.0",
+  "starlette>=0.37",
+  "jinja2>=3.1",
+  "aiohttp>=3.9",
+  "prometheus-client>=0.17",
+]
+
+[project.optional-dependencies]
+dev = ["pytest","pytest-asyncio","mypy","ruff","types-PyYAML"]
+uvicorn = ["uvicorn>=0.29"]
+hypercorn = ["hypercorn>=0.16"]
+granian = ["granian>=1.5"]
+otel = [
+  "opentelemetry-api>=1.25",
+  "opentelemetry-sdk>=1.25",
+  "opentelemetry-instrumentation-asgi>=0.46b0",
+]
+
+[project.scripts]
+proxa = "proxa.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+

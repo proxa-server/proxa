@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proxa Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div class="max-w-6xl mx-auto p-6">
+    <h1 class="text-2xl font-bold mb-4">Proxa Admin</h1>
+    <div class="grid grid-cols-1 gap-4">
+      <div class="rounded-2xl bg-white shadow p-4">
+        <h2 class="text-xl font-semibold mb-3">Gateway</h2>
+        <p class="text-sm">
+          App URL:
+          {% if gateway_url %}
+            <a href="{{ gateway_url }}" class="text-blue-600 underline" target="_blank">{{ gateway_url }}</a>
+          {% else %}
+            <span class="text-slate-500">no configurado</span>
+          {% endif %}
+        </p>
+        <p class="text-sm">
+          Envoy Admin:
+          <a href="{{ envoy_admin_url }}" class="text-blue-600 underline" target="_blank">{{ envoy_admin_url }}</a>
+        </p>
+        <p class="text-sm">
+          Cluster JSON:
+          <a href="/cluster" class="text-blue-600 underline">/cluster</a>
+        </p>
+      </div>
+
+      <div class="rounded-2xl bg-white shadow p-4">
+        <h2 class="text-xl font-semibold mb-3">Workers activos</h2>
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="text-left border-b">
+              <th class="py-2">PID</th>
+              <th>Puerto</th>
+              <th>CPU %</th>
+              <th>RSS (MB)</th>
+              <th>Inició</th>
+              <th>URL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for w in workers %}
+            <tr class="border-b">
+              <td class="py-2">{{ w.pid }}</td>
+              <td>{{ w.port }}</td>
+              <td>{{ '%.1f'|format(w.cpu_percent) }}</td>
+              <td>{{ '%.1f'|format(w.memory_mb) }}</td>
+              <td>{{ w.started_ts | round(0) }}</td>
+              <td>{{ "http://127.0.0.1:%d"|format(w.port) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="py-4 text-slate-500">No hay workers activos</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="rounded-2xl bg-white shadow p-4">
+        <h2 class="text-xl font-semibold mb-3">Métricas</h2>
+        <p class="text-sm text-slate-600">Export Prometheus: <a href="/metrics" class="text-blue-600 underline">/metrics</a></p>
+        <p class="text-sm text-slate-600">Health: <a href="/health" class="text-blue-600 underline">/health</a></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
